@@ -4,18 +4,7 @@ from django.http import JsonResponse
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate
 from django.views.decorators.csrf import csrf_exempt
-
-from .models import (
-    Client,
-    SMH,
-    Platform,
-    ClientPlatform
-)
-
-
-# =========================================================
-# SIGNUP
-# =========================================================
+from .models import Client, Platform, ClientPlatform,SMH
 
 @csrf_exempt
 def signup_view(request):
@@ -69,22 +58,16 @@ def signup_view(request):
 
         client = Client.objects.create(
             user=user,
-            organization_name=""
+            organization_name="N/A"  # or ask later in form
         )
 
-        # -----------------------------
-        # SAVE SELECTED PLATFORMS
-        # -----------------------------
-
-        platform_objects = Platform.objects.filter(
-            name__in=platforms
+        # 🔷 assign platforms
+        platform_objs = Platform.objects.filter(
+            name__in=[p.upper() for p in platforms]
         )
 
-        for platform in platform_objects:
-            ClientPlatform.objects.create(
-                client=client,
-                platform=platform
-            )
+        for p in platform_objs:
+            ClientPlatform.objects.create(client=client, platform=p)
 
         return JsonResponse({
             "message": "Signup successful",
@@ -116,10 +99,7 @@ def login_view(request):
         email = data.get("email")
         password = data.get("password")
 
-        user = authenticate(
-            username=email,
-            password=password
-        )
+        user = authenticate(username=email, password=password)
 
         if not user:
             return JsonResponse({
@@ -164,7 +144,6 @@ def get_platforms(request):
     data = []
 
     for p in Platform.objects.all():
-
         data.append({
             "id": p.id,
             "value": p.name.lower(),
